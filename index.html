@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Pencarian Google Maps</title>
+    <style>
+        /* Pastikan peta mengisi seluruh layar */
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+        
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+
+        /* Gaya untuk kotak pencarian */
+        .controls {
+            margin-top: 10px;
+            border: 1px solid transparent;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+            background-color: #fff;
+            padding: 5px 10px;
+            font-size: 14px;
+            line-height: 1.5;
+            font-family: Roboto, Arial, sans-serif;
+            height: 32px;
+            overflow: hidden;
+            width: 300px;
+        }
+
+        #pac-input {
+            background-color: #fff;
+            font-family: Roboto, Arial, sans-serif;
+            font-size: 15px;
+            font-weight: 300;
+            margin-left: 12px;
+            padding: 0 11px 0 13px;
+            text-overflow: ellipsis;
+            width: 300px;
+            border: none;
+            outline: none;
+        }
+
+        #pac-input:focus {
+            border-color: #4d90fe;
+        }
+
+        #title {
+            color: #fff;
+            background-color: #4d90fe;
+            font-size: 20px;
+            font-weight: 500;
+            padding: 6px 12px;
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+            border-radius: 2px;
+            box-shadow: 0 2px 6px rgba(0,0,0,.3);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="title">Peta Pencarian Lokasi</div>
+    <input id="pac-input" class="controls" type="text" placeholder="Masukkan nama tempat...">
+    <div id="map"></div>
+
+    <script>
+        // Fungsi ini akan dipanggil saat peta selesai dimuat
+        function initMap() {
+            // Posisi awal peta (misalnya, Jakarta)
+            const jakarta = { lat: -6.2088, lng: 106.8456 };
+
+            // Membuat objek peta
+            const map = new google.maps.Map(document.getElementById("map"), {
+                center: jakarta,
+                zoom: 12,
+                mapTypeId: "roadmap",
+            });
+
+            // Membuat kotak pencarian dan menghubungkannya dengan Places API
+            const input = document.getElementById("pac-input");
+            const searchBox = new google.maps.places.SearchBox(input);
+
+            // Memposisikan kotak pencarian di atas peta
+            map.controls[google.maps.ControlPosition.TOP_LEFT].push(input);
+
+            // Mem-bias hasil pencarian ke area peta yang terlihat
+            map.addListener("bounds_changed", () => {
+                searchBox.setBounds(map.getBounds());
+            });
+
+            let markers = [];
+
+            // Event listener saat pengguna memilih tempat dari hasil pencarian
+            searchBox.addListener("places_changed", () => {
+                const places = searchBox.getPlaces();
+
+                if (places.length == 0) {
+                    return;
+                }
+
+                // Hapus marker lama
+                markers.forEach(marker => {
+                    marker.setMap(null);
+                });
+                markers = [];
+
+                // Untuk setiap tempat yang ditemukan, buat marker
+                const bounds = new google.maps.LatLngBounds();
+
+                places.forEach(place => {
+                    if (!place.geometry || !place.geometry.location) {
+                        console.log("Tempat yang dipilih tidak memiliki data lokasi");
+                        return;
+                    }
+
+                    // Buat marker baru
+                    const marker = new google.maps.Marker({
+                        map,
+                        title: place.name,
+                        position: place.geometry.location,
+                    });
+
+                    markers.push(marker);
+
+                    // Tambahkan info window (jendela informasi) saat marker diklik
+                    const infoWindow = new google.maps.InfoWindow({
+                        content: `<strong>${place.name}</strong><br>${place.formatted_address}`
+                    });
+
+                    marker.addListener("click", () => {
+                        infoWindow.open(map, marker);
+                    });
+
+                    if (place.geometry.viewport) {
+                        // Hanya geometri yang memiliki viewport yang akan ditampilkan
+                        bounds.union(place.geometry.viewport);
+                    } else {
+                        bounds.extend(place.geometry.location);
+                    }
+                });
+
+                // Sesuaikan tampilan peta agar semua marker terlihat
+                map.fitBounds(bounds);
+            });
+        }
+    </script>
+
+    <!-- Ganti YOUR_API_KEY dengan API Key yang Anda dapatkan -->
+    <script async defer
+        src="https://maps.googleapis.com/maps/api/js?key=v4PJJfCzsSAUUhmnLxxJ">
+    </script>
+
+</body>
+</html>
